@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal BlueGrid Architect | Parametric 2D CAD & Schematic Engine</title>
+  <style>
+    :root {
+      --bg-deep: #061a30;
+      --bg-panel: #08223e;
+      --bg-elevated: #0b2b4d;
+      --bg-input: #041324;
+      --cyan-primary: #00f0ff;
+      --cyan-soft: #4df4ff;
+      --cyan-dim: rgba(0, 240, 255, 0.25);
+      --cyan-faint: rgba(0, 240, 255, 0.08);
+      --cyan-grid-minor: rgba(0, 240, 255, 0.06);
+      --cyan-grid-major: rgba(0, 240, 255, 0.14);
+      --amber-accent: #ffbe3b;
+      --emerald-accent: #2effa8;
+      --text-main: #e6fbff;
+      --text-muted: #84b9cc;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      line-height: 1.5;
+      background-image:
+        linear-gradient(to right, var(--cyan-grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--cyan-grid-major) 1px, transparent 1px),
+        linear-gradient(to right, var(--cyan-grid-minor) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--cyan-grid-minor) 1px, transparent 1px);
+      background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+      background-position: -1px -1px;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* Header Bar */
+    .topbar {
+      background: rgba(6, 26, 48, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--cyan-dim);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border: 1.5px solid var(--cyan-primary);
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 240, 255, 0.08);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.2);
+    }
+
+    .brand-title h1 {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--cyan-primary);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+    }
+
+    .brand-title span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Currency Toggle */
+    .currency-toggle {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 6px;
+      padding: 2px;
+      font-family: var(--font-mono);
+    }
+
+    .currency-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .currency-btn:hover {
+      color: var(--cyan-primary);
+    }
+
+    .currency-btn.active {
+      background: var(--cyan-primary);
+      color: #031120;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.45);
+    }
+
+    .cad-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--emerald-accent);
+      border: 1px solid rgba(46, 255, 168, 0.35);
+      background: rgba(46, 255, 168, 0.08);
+      padding: 5px 10px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-accent);
+      box-shadow: 0 0 8px var(--emerald-accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .btn-action {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 8px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+    }
+
+    .btn-png {
+      background: rgba(46, 255, 168, 0.12);
+      color: var(--emerald-accent);
+      border: 1px solid var(--emerald-accent);
+      box-shadow: 0 0 12px rgba(46, 255, 168, 0.22);
+    }
+
+    .btn-png:hover {
+      background: var(--emerald-accent);
+      color: #031120;
+      box-shadow: 0 0 18px rgba(46, 255, 168, 0.55);
+    }
+
+    .btn-pdf {
+      background: rgba(0, 240, 255, 0.14);
+      color: var(--cyan-primary);
+      border: 1px solid var(--cyan-primary);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+
+    .btn-pdf:hover {
+      background: var(--cyan-primary);
+      color: #031120;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.65);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 22px 24px 48px;
+    }
+
+    /* Category Tabs */
+    .category-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: rgba(8, 34, 62, 0.85);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 7px;
+      padding: 13px 14px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--cyan-primary);
+      color: var(--text-main);
+      background: rgba(11, 43, 77, 0.95);
+    }
+
+    .tab-btn.active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: var(--cyan-primary);
+      color: var(--cyan-primary);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.22), inset 0 0 12px rgba(0, 240, 255, 0.12);
+    }
+
+    .tab-btn.active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--cyan-primary);
+      box-shadow: 0 0 10px var(--cyan-primary);
+    }
+
+    .tab-num {
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      border-radius: 3px;
+      opacity: 0.85;
+    }
+
+    /* Prompt Command Console */
+    .command-panel {
+      background: rgba(8, 34, 62, 0.88);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 8px;
+      padding: 16px 18px;
+      margin-bottom: 22px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .prompt-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+
+    .input-wrap {
+      flex: 2 1 340px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .plot-wrap {
+      flex: 1 1 220px;
+      max-width: 290px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .prompt-prefix {
+      position: absolute;
+      left: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--cyan-primary);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .prompt-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 6px;
+      padding: 13px 14px 13px 78px;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .plot-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 6px;
+      padding: 13px 12px 13px 68px;
+      color: var(--amber-accent);
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .prompt-input:focus, .plot-input:focus {
+      border-color: var(--cyan-primary);
+      box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);
+    }
+
+    .prompt-input::placeholder {
+      color: rgba(132, 185, 204, 0.45);
+    }
+
+    .plot-input::placeholder {
+      color: rgba(255, 190, 59, 0.42);
+    }
+
+    .btn-generate {
+      background: var(--cyan-primary);
+      color: #031324;
+      border: none;
+      border-radius: 6px;
+      padding: 0 22px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.4);
+      transition: all 0.2s ease;
+    }
+
+    .btn-generate:hover {
+      background: #66f7ff;
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.75);
+      transform: translateY(-1px);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .preset-label {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .chip {
+      background: rgba(0, 240, 255, 0.06);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      color: var(--cyan-soft);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chip:hover {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--cyan-primary);
+      color: #ffffff;
+    }
+
+    /* Main Workspace Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    /* CAD Viewport */
+    .cad-card {
+      background: #051629;
+      border: 1.5px solid var(--cyan-primary);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 28px rgba(0, 240, 255, 0.16), inset 0 0 30px rgba(0, 12, 26, 0.7);
+    }
+
+    .cad-toolbar {
+      background: rgba(8, 34, 62, 0.95);
+      border-bottom: 1px solid var(--cyan-dim);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .cad-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--cyan-primary);
+    }
+
+    .cad-meta-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+    }
+
+    .svg-stage {
+      width: 100%;
+      background-color: #061a30;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 12px;
+      overflow-x: auto;
+    }
+
+    #blueprintSvg {
+      width: 100%;
+      height: auto;
+      max-height: 760px;
+      display: block;
+      filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.18));
+    }
+
+    /* Bill of Materials & Cost Breakdown */
+    .boq-card {
+      background: rgba(8, 34, 62, 0.9);
+      border: 1px solid var(--cyan-dim);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .boq-header {
+      background: rgba(0, 240, 255, 0.1);
+      border-bottom: 1px solid var(--cyan-dim);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .boq-header h2 {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--cyan-primary);
+    }
+
+    .boq-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--amber-accent);
+      color: var(--amber-accent);
+      background: rgba(255, 190, 59, 0.1);
+    }
+
+    .summary-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--cyan-dim);
+      background: rgba(4, 19, 36, 0.65);
+    }
+
+    .metric-box {
+      padding: 11px 12px;
+      border-right: 1px solid rgba(0, 240, 255, 0.14);
+    }
+
+    .metric-box:last-child {
+      border-right: none;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .boq-table-wrap {
+      max-height: 510px;
+      overflow-y: auto;
+    }
+
+    .boq-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+
+    .boq-table th {
+      background: rgba(4, 19, 36, 0.92);
+      color: var(--cyan-soft);
+      text-align: left;
+      padding: 9px 10px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--cyan-dim);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .boq-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.1);
+      vertical-align: top;
+      color: var(--text-main);
+    }
+
+    .boq-table tr:hover td {
+      background: rgba(0, 240, 255, 0.05);
+    }
+
+    .item-sub {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .num-col {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .boq-footer {
+      background: rgba(0, 240, 255, 0.12);
+      border-top: 1.5px solid var(--cyan-primary);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+    }
+
+    .total-label {
+      font-size: 0.82rem;
+      color: var(--cyan-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .total-amount {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--emerald-accent);
+      text-shadow: 0 0 10px rgba(46, 255, 168, 0.4);
+    }
+
+    /* Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #041324;
+      border: 1px solid var(--emerald-accent);
+      color: var(--emerald-accent);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      padding: 10px 16px;
+      border-radius: 6px;
+      box-shadow: 0 0 20px rgba(46, 255, 168, 0.35);
+      z-index: 99;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+      .boq-table-wrap {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .category-tabs {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .topbar {
+        padding: 12px 16px;
+      }
+      .container {
+        padding: 16px 14px 36px;
+      }
+      .plot-wrap {
+        max-width: 100%;
+        flex: 1 1 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .category-tabs {
+        grid-template-columns: 1fr;
+      }
+      .prompt-row {
+        flex-direction: column;
+      }
+      .btn-generate {
+        width: 100%;
+      }
+    }
+
+    /* Print / PDF Styles preserving Dark Blueprint Theme */
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+
+      html, body {
+        background-color: #061a30 !important;
+        color: #e6fbff !important;
+        background-image:
+          linear-gradient(to right, rgba(0, 240, 255, 0.14) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(0, 240, 255, 0.14) 1px, transparent 1px) !important;
+        background-size: 40px 40px !important;
+      }
+
+      .command-panel,
+      .category-tabs,
+      .header-actions,
+      .toast-banner {
+        display: none !important;
+      }
+
+      .topbar {
+        position: static !important;
+        background: #061a30 !important;
+        border-bottom: 1.5px solid #00f0ff !important;
+        box-shadow: none !important;
+        padding: 8px 12px !important;
+      }
+
+      .container {
+        max-width: 100% !important;
+        padding: 10px 0 0 !important;
+      }
+
+      .workspace-grid {
+        grid-template-columns: 1.45fr 1fr !important;
+        gap: 12px !important;
+      }
+
+      .cad-card, .boq-card {
+        background: #061a30 !important;
+        border: 1.5px solid #00f0ff !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+
+      .svg-stage {
+        background: #061a30 !important;
+        padding: 6px !important;
+      }
+
+      #blueprintSvg {
+        max-height: 500px !important;
+        filter: none !important;
+      }
+
+      .boq-table-wrap {
+        max-height: none !important;
+        overflow: visible !important;
+      }
+
+      .boq-table th, .boq-table td {
+        background: #061a30 !important;
+        color: #e6fbff !important;
+        padding: 5px 7px !important;
+        font-size: 0.68rem !important;
+      }
+
+      .boq-footer {
+        background: #08223e !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="1"/>
+          <line x1="3" y1="9" x2="21" y2="9"/>
+          <line x1="9" y1="9" x2="9" y2="21"/>
+          <circle cx="15" cy="15" r="2.5"/>
+        </svg>
+      </div>
+      <div class="brand-title">
+        <h1>Universal BlueGrid Architect</h1>
+        <span>PARAMETRIC 2D CAD & SCHEMATIC ENGINE // REV 4.6</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div class="currency-toggle" role="group" aria-label="Currency Selector">
+        <button type="button" class="currency-btn active" id="btnInr" onclick="setCurrency('INR')">₹ INR</button>
+        <button type="button" class="currency-btn" id="btnUsd" onclick="setCurrency('USD')">$ USD</button>
+      </div>
+      <div class="cad-badge">
+        <span class="pulse-dot"></span>
+        <span>VECTOR ENGINE READY</span>
+      </div>
+      <button type="button" class="btn-action btn-png" id="downloadPngBtn" title="Download high-resolution PNG blueprint for mobile gallery">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        Download High-Res PNG
+      </button>
+      <button type="button" class="btn-action btn-pdf" id="savePdfBtn" title="Export dark-theme blueprint and cost sheet as PDF">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M6 9V2h12v7"/>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        Save as PDF
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 4 Category Tabs -->
+    <nav class="category-tabs" aria-label="Blueprint Categories">
+      <button type="button" class="tab-btn active" data-category="house">
+        <span class="tab-num">01</span>
+        <span>House / BHK Floor Plan</span>
+      </button>
+      <button type="button" class="tab-btn" data-category="office">
+        <span class="tab-num">02</span>
+        <span>Company / Office Layout</span>
+      </button>
+      <button type="button" class="tab-btn" data-category="school">
+        <span class="tab-num">03</span>
+        <span>School Campus Blueprint</span>
+      </button>
+      <button type="button" class="tab-btn" data-category="tech">
+        <span class="tab-num">04</span>
+        <span>Science / Tech Project Schematic</span>
+      </button>
+    </nav>
+
+    <!-- Prompt Input & Quick Presets -->
+    <section class="command-panel">
+      <div class="prompt-row">
+        <div class="input-wrap">
+          <span class="prompt-prefix">CMD ></span>
+          <input
+            type="text"
+            id="promptInput"
+            class="prompt-input"
+            value="4 BHK house with balcony and study"
+            placeholder="Describe rooms, seats, floors, or hardware project..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="plot-wrap" title="Optional plot size (e.g., 30x40 ft, 100 Gaj, 15m x 20m, 1500 sqft)">
+          <span class="prompt-prefix">PLOT ></span>
+          <input
+            type="text"
+            id="plotSizeInput"
+            class="plot-input"
+            placeholder="30x40 ft / 100 Gaj"
+            autocomplete="off"
+          />
+        </div>
+        <button type="button" class="btn-generate" id="generateBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          Generate Blueprint
+        </button>
+      </div>
+      <div class="preset-chips" id="presetContainer"></div>
+    </section>
+
+    <!-- Main CAD Canvas & Cost Breakdown Grid -->
+    <div class="workspace-grid">
+      <!-- Left: 2D CAD SVG Blueprint -->
+      <section class="cad-card">
+        <div class="cad-toolbar">
+          <div class="cad-meta-left">
+            <span id="dwgCode">DWG NO: BG-RES-401</span>
+            <span>|</span>
+            <span id="dwgScale">SCALE: 1:100 @ A2</span>
+          </div>
+          <div class="cad-meta-right">
+            <span id="dwgArea">GROSS AREA: 2,160 SQ.FT</span>
+            <span>|</span>
+            <span>UNITS: FT / IN</span>
+          </div>
+        </div>
+        <div class="svg-stage">
+          <svg id="blueprintSvg" viewBox="0 0 1200 780" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </section>
+
+      <!-- Right: Materials & Cost Breakdown -->
+      <aside class="boq-card">
+        <div class="boq-header">
+          <h2>Materials & Cost Breakdown</h2>
+          <span class="boq-tag" id="boqCategoryTag">BOQ // RESIDENTIAL</span>
+        </div>
+
+        <div class="summary-metrics">
+          <div class="metric-box">
+            <span class="metric-label" id="metric1Label">Total Area</span>
+            <span class="metric-val" id="metric1Val">2,160 sq.ft</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" id="metric2Label">Rooms / Zones</span>
+            <span class="metric-val" id="metric2Val">9 Zones</span>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label" id="metric3Label">Est. Timeline</span>
+            <span class="metric-val" id="metric3Val">14 Weeks</span>
+          </div>
+        </div>
+
+        <div class="boq-table-wrap">
+          <table class="boq-table">
+            <thead>
+              <tr>
+                <th>Item / Specification</th>
+                <th class="num-col">Qty</th>
+                <th class="num-col" id="rateColHeader">Rate (₹)</th>
+                <th class="num-col" id="totalColHeader">Total (₹)</th>
+              </tr>
+            </thead>
+            <tbody id="boqBody"></tbody>
+          </table>
+        </div>
+
+        <div class="boq-footer">
+          <span class="total-label" id="totalCostLabel">Estimated Total Cost (INR)</span>
+          <span class="total-amount" id="grandTotalVal">₹48,60,000</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script>
+    // =========================================================================
+    // UNIVERSAL BLUEGRID ARCHITECT - PARAMETRIC CAD & SCHEMATIC ENGINE
+    // =========================================================================
+
+    const PRESETS = {
+      house: [
+        { label: "4 BHK house", plot: "40x50 ft" },
+        { label: "2 BHK compact apartment", plot: "100 Gaj" },
+        { label: "3 BHK duplex with balcony", plot: "30x40 ft" },
+        { label: "5 BHK luxury villa with study", plot: "50x60 ft" }
+      ],
+      office: [
+        { label: "IT startup office with 20 seats", plot: "40x50 ft" },
+        { label: "Software agency with 40 seats & 2 cabins", plot: "60x70 ft" },
+        { label: "12-seat co-working studio with server room", plot: "30x40 ft" },
+        { label: "Corporate floor with 60 seats & boardroom", plot: "80x90 ft" }
+      ],
+      school: [
+        { label: "2-floor school building", plot: "80x100 ft" },
+        { label: "3-floor STEM academy with science labs", plot: "100x120 ft" },
+        { label: "Primary school campus with 8 classrooms & library", plot: "70x90 ft" },
+        { label: "4-floor high school block with computer lab", plot: "110x130 ft" }
+      ],
+      tech: [
+        { label: "Automatic smart dustbin", plot: "" },
+        { label: "Smart solar plant irrigation controller", plot: "" },
+        { label: "IoT weather & air quality station", plot: "" },
+        { label: "Obstacle avoiding ultrasonic rover", plot: "" }
+      ]
+    };
+
+    const DEFAULT_PROMPTS = {
+      house: "4 BHK house",
+      office: "IT startup office with 20 seats",
+      school: "2-floor school building",
+      tech: "automatic smart dustbin"
+    };
+
+    const DEFAULT_PLOTS = {
+      house: "40x50 ft",
+      office: "40x50 ft",
+      school: "80x100 ft",
+      tech: ""
+    };
+
+    const CURRENCY_CONFIG = {
+      INR: {
+        code: "INR",
+        symbol: "₹",
+        locale: "en-IN",
+        multiplier: 1
+      },
+      USD: {
+        code: "USD",
+        symbol: "$",
+        locale: "en-US",
+        multiplier: 0.012
+      }
+    };
+
+    let currentCategory = "house";
+    let currentCurrency = "INR";
+    let lastGeneratedState = null;
+
+    const svgEl = document.getElementById("blueprintSvg");
+    const promptInput = document.getElementById("promptInput");
+    const plotSizeInput = document.getElementById("plotSizeInput");
+    const presetContainer = document.getElementById("presetContainer");
+    const tabButtons = document.querySelectorAll(".tab-btn");
+
+    // -------------------------------------------------------------------------
+    // Currency & Plot Size Utilities
+    // -------------------------------------------------------------------------
+    function setCurrency(curr) {
+      currentCurrency = curr;
+      document.getElementById("btnInr").classList.toggle("active", curr === "INR");
+      document.getElementById("btnUsd").classList.toggle("active", curr === "USD");
+      if (lastGeneratedState) {
+        renderBOQ(lastGeneratedState.boq, lastGeneratedState.metrics, lastGeneratedState.tag);
+      }
+    }
+
+    function formatMoney(inrAmount) {
+      const cfg = CURRENCY_CONFIG[currentCurrency];
+      const converted = inrAmount * cfg.multiplier;
+      if (currentCurrency === "INR") {
+        const rounded = Math.round(converted);
+        return cfg.symbol + rounded.toLocaleString("en-IN");
+      } else {
+        if (converted < 100) {
+          return cfg.symbol + converted.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return cfg.symbol + Math.round(converted).toLocaleString("en-US");
+      }
+    }
+
+    function parsePlotSize(rawStr) {
+      if (!rawStr || !rawStr.trim()) return null;
+      const clean = rawStr.trim().toLowerCase().replace(/['′]/g, "ft").replace(/["″]/g, "in");
+
+      // Pattern 1: Dimension pair e.g. 30x40 ft, 30 x 40, 15m x 20m, 40ft by 60ft
+      const dimMatch = clean.match(/(\d+(?:\.\d+)?)\s*(ft|feet|m|meter|meters|yd|yard|yards|gaj)?\s*(?:x|\*|by)\s*(\d+(?:\.\d+)?)\s*(ft|feet|m|meter|meters|yd|yard|yards|gaj)?/);
+      if (dimMatch) {
+        let w = parseFloat(dimMatch[1]);
+        let h = parseFloat(dimMatch[3]);
+        const unit = dimMatch[4] || dimMatch[2] || "ft";
+
+        if (unit.startsWith("m")) {
+          w = w * 3.28084;
+          h = h * 3.28084;
+        } else if (unit.startsWith("yd") || unit.startsWith("yard") || unit === "gaj") {
+          w = w * 3;
+          h = h * 3;
+        }
+
+        w = Math.max(12, Math.round(w));
+        h = Math.max(12, Math.round(h));
+        const areaSqFt = Math.round(w * h);
+        const areaGaj = Math.round(areaSqFt / 9);
+        return {
+          widthFt: w,
+          heightFt: h,
+          areaSqFt,
+          areaGaj,
+          label: `${w}' × ${h}' (${areaSqFt.toLocaleString()} sq.ft / ${areaGaj} Gaj)`
+        };
+      }
+
+      // Pattern 2: Single Area value e.g. 100 Gaj, 1200 sqft, 150 sqm
+      const areaMatch = clean.match(/(\d+(?:\.\d+)?)\s*(gaj|sq\.?\s*yd|sq\.?\s*ft|sqft|sft|sq\.?\s*m|sqm)/);
+      if (areaMatch) {
+        const val = parseFloat(areaMatch[1]);
+        const unit = areaMatch[2].replace(/\s+/g, "");
+        let areaSqFt = val;
+        if (unit === "gaj" || unit.includes("yd")) {
+          areaSqFt = val * 9;
+        } else if (unit.includes("m")) {
+          areaSqFt = val * 10.7639;
+        }
+        areaSqFt = Math.max(180, Math.round(areaSqFt));
+        // Standard 3:4 architectural plot proportion
+        const widthFt = Math.max(15, Math.round(Math.sqrt(areaSqFt * 0.75)));
+        const heightFt = Math.max(15, Math.round(areaSqFt / widthFt));
+        const areaGaj = Math.round(areaSqFt / 9);
+        return {
+          widthFt,
+          heightFt,
+          areaSqFt,
+          areaGaj,
+          label: `${widthFt}' × ${heightFt}' (${areaSqFt.toLocaleString()} sq.ft / ${areaGaj} Gaj)`
+        };
+      }
+
+      return null;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastBanner");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 3400);
+    }
+
+    // -------------------------------------------------------------------------
+    // SVG Helpers & CAD Defs
+    // -------------------------------------------------------------------------
+        function esc(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+
+    function getCadDefs() {
+      return `
+        <defs>
+          <pattern id="minorGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(0, 240, 255, 0.08)" stroke-width="0.7"/>
+          </pattern>
+          <pattern id="majorGrid" width="100" height="100" patternUnits="userSpaceOnUse">
+            <rect width="100" height="100" fill="url(#minorGrid)"/>
+            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="rgba(0, 240, 255, 0.2)" stroke-width="1"/>
+          </pattern>
+          <pattern id="wallHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(0, 240, 255, 0.35)" stroke-width="1.2"/>
+          </pattern>
+          <pattern id="glassHatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <line x1="0" y1="0" x2="0" y2="6" stroke="rgba(77, 244, 255, 0.45)" stroke-width="1"/>
+          </pattern>
+          <filter id="cyanGlow" x="-15%" y="-15%" width="130%" height="130%">
+            <feGaussianBlur stdDeviation="2.2" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+          <marker id="dimTick" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <line x1="1" y1="9" x2="9" y2="1" stroke="#00f0ff" stroke-width="1.8"/>
+          </marker>
+          <marker id="arrowEnd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#ffbe3b"/>
+          </marker>
+        </defs>
+      `;
+    }
+
+    function drawSheetFrame(title, subtitle, dwgNo, scaleText, plotBadge) {
+      let s = getCadDefs();
+      // Background & CAD Grid
+      s += `<rect x="0" y="0" width="1200" height="780" fill="#061a30"/>`;
+      s += `<rect x="0" y="0" width="1200" height="780" fill="url(#majorGrid)"/>`;
+
+      // Outer Technical Border & Inner Frame
+      s += `<rect x="16" y="16" width="1168" height="748" fill="none" stroke="#00f0ff" stroke-width="2" filter="url(#cyanGlow)"/>`;
+      s += `<rect x="24" y="24" width="1152" height="732" fill="none" stroke="rgba(0, 240, 255, 0.45)" stroke-width="1"/>`;
+
+      // Border Grid Reference Letters/Numbers (A-D, 1-6)
+      const cols = ["A", "B", "C", "D", "E", "F"];
+      cols.forEach((c, idx) => {
+        const x = 120 + idx * 190;
+        s += `<line x1="${x}" y1="16" x2="${x}" y2="24" stroke="#00f0ff" stroke-width="1"/>`;
+        s += `<text x="${x - 95}" y="22" fill="#4df4ff" font-family="monospace" font-size="9" text-anchor="middle">${c}</text>`;
+      });
+      const rows = ["1", "2", "3", "4"];
+      rows.forEach((r, idx) => {
+        const y = 200 + idx * 180;
+        s += `<line x1="16" y1="${y}" x2="24" y2="${y}" stroke="#00f0ff" stroke-width="1"/>`;
+        s += `<text x="20" y="${y - 90}" fill="#4df4ff" font-family="monospace" font-size="9" text-anchor="middle">${r}</text>`;
+      });
+
+      // North Compass (Top Right)
+      s += `
+        <g transform="translate(1132, 62)">
+          <circle cx="0" cy="0" r="20" fill="rgba(6,26,48,0.85)" stroke="#00f0ff" stroke-width="1.3"/>
+          <polygon points="0,-16 5,4 0,0 -5,4" fill="#00f0ff"/>
+          <polygon points="0,16 5,-4 0,0 -5,-4" fill="none" stroke="#00f0ff" stroke-width="1"/>
+          <text x="0" y="-23" fill="#00f0ff" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">N</text>
+        </g>
+      `;
+
+      // Engineering Title Block (Bottom Right inside frame)
+      s += `
+        <g transform="translate(836, 668)">
+          <rect x="0" y="0" width="332" height="80" fill="rgba(4, 19, 36, 0.94)" stroke="#00f0ff" stroke-width="1.5"/>
+          <line x1="0" y1="26" x2="332" y2="26" stroke="rgba(0, 240, 255, 0.5)" stroke-width="1"/>
+          <line x1="0" y1="54" x2="332" y2="54" stroke="rgba(0, 240, 255, 0.5)" stroke-width="1"/>
+          <line x1="215" y1="26" x2="215" y2="80" stroke="rgba(0, 240, 255, 0.5)" stroke-width="1"/>
+          <text x="10" y="17" fill="#00f0ff" font-family="monospace" font-size="11" font-weight="bold">${esc(title.toUpperCase())}</text>
+          <text x="10" y="43" fill="#e6fbff" font-family="monospace" font-size="9.5">${esc(subtitle)}</text>
+          <text x="223" y="43" fill="#ffbe3b" font-family="monospace" font-size="9.5" font-weight="bold">${esc(dwgNo)}</text>
+          <text x="10" y="70" fill="#84b9cc" font-family="monospace" font-size="9">${esc(plotBadge || "UNIVERSAL BLUEGRID CAD")}</text>
+          <text x="223" y="70" fill="#2effa8" font-family="monospace" font-size="9">${esc(scaleText)}</text>
+        </g>
+      `;
+
+      // Graphic Scale Bar (Bottom Left)
+      s += `
+        <g transform="translate(44, 718)">
+          <text x="0" y="-7" fill="#84b9cc" font-family="monospace" font-size="9">GRAPHIC SCALE (${esc(scaleText)})</text>
+          <rect x="0" y="0" width="40" height="7" fill="#00f0ff" stroke="#00f0ff" stroke-width="1"/>
+          <rect x="40" y="0" width="40" height="7" fill="none" stroke="#00f0ff" stroke-width="1"/>
+          <rect x="80" y="0" width="40" height="7" fill="#00f0ff" stroke="#00f0ff" stroke-width="1"/>
+          <rect x="120" y="0" width="40" height="7" fill="none" stroke="#00f0ff" stroke-width="1"/>
+          <text x="0" y="18" fill="#84b9cc" font-family="monospace" font-size="8.5">0</text>
+          <text x="40" y="18" fill="#84b9cc" font-family="monospace" font-size="8.5" text-anchor="middle">5'</text>
+          <text x="80" y="18" fill="#84b9cc" font-family="monospace" font-size="8.5" text-anchor="middle">10'</text>
+          <text x="160" y="18" fill="#84b9cc" font-family="monospace" font-size="8.5" text-anchor="end">20 FT</text>
+        </g>
+      `;
+
+      return s;
+    }
+
+    // CAD Architectural Primitives
+    function drawDimensionH(x1, x2, y, label, offset = -22) {
+      const dy = y + offset;
+      const mid = (x1 + x2) / 2;
+      return `
+        <g class="cad-dim">
+          <line x1="${x1}" y1="${y}" x2="${x1}" y2="${dy - 4}" stroke="rgba(0, 240, 255, 0.45)" stroke-width="0.9"/>
+          <line x1="${x2}" y1="${y}" x2="${x2}" y2="${dy - 4}" stroke="rgba(0, 240, 255, 0.45)" stroke-width="0.9"/>
+          <line x1="${x1}" y1="${dy}" x2="${x2}" y2="${dy}" stroke="#00f0ff" stroke-width="1.1" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+          <rect x="${mid - 34}" y="${dy - 8}" width="68" height="14" fill="#061a30"/>
+          <text x="${mid}" y="${dy + 3}" fill="#4df4ff" font-family="monospace" font-size="10" text-anchor="middle">${esc(label)}</text>
+        </g>
+      `;
+    }
+
+    function drawDimensionV(x, y1, y2, label, offset = -26) {
+      const dx = x + offset;
+      const mid = (y1 + y2) / 2;
+      return `
+        <g class="cad-dim">
+          <line x1="${x}" y1="${y1}" x2="${dx - 4}" y2="${y1}" stroke="rgba(0, 240, 255, 0.45)" stroke-width="0.9"/>
+          <line x1="${x}" y1="${y2}" x2="${dx - 4}" y2="${y2}" stroke="rgba(0, 240, 255, 0.45)" stroke-width="0.9"/>
+          <line x1="${dx}" y1="${y1}" x2="${dx}" y2="${y2}" stroke="#00f0ff" stroke-width="1.1" marker-start="url(#dimTick)" marker-end="url(#dimTick)"/>
+          <g transform="translate(${dx}, ${mid}) rotate(-90)">
+            <rect x="-32" y="-8" width="64" height="14" fill="#061a30"/>
+            <text x="0" y="3" fill="#4df4ff" font-family="monospace" font-size="10" text-anchor="middle">${esc(label)}</text>
+          </g>
+        </g>
+      `;
+    }
+
+    function drawDoubleWallBox(x, y, w, h, thick = 8) {
+      return `
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#wallHatch)" stroke="#00f0ff" stroke-width="2.2" filter="url(#cyanGlow)"/>
+        <rect x="${x + thick}" y="${y + thick}" width="${w - thick * 2}" height="${h - thick * 2}" fill="#061a30" stroke="#00f0ff" stroke-width="1.3"/>
+      `;
+    }
+
+    function drawDoor(x, y, radius = 26, orientation = "right-down") {
+      let leaf = "", arc = "", clearRect = "";
+      if (orientation === "right-down") {
+        clearRect = `<rect x="${x - 2}" y="${y - 5}" width="${radius + 4}" height="10" fill="#061a30"/>`;
+        leaf = `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + radius}" stroke="#00f0ff" stroke-width="1.8"/>`;
+        arc = `<path d="M ${x + radius} ${y} A ${radius} ${radius} 0 0 1 ${x} ${y + radius}" fill="none" stroke="rgba(0, 240, 255, 0.55)" stroke-width="1" stroke-dasharray="3,2"/>`;
+      } else if (orientation === "right-up") {
+        clearRect = `<rect x="${x - 2}" y="${y - 5}" width="${radius + 4}" height="10" fill="#061a30"/>`;
+        leaf = `<line x1="${x}" y1="${y}" x2="${x}" y2="${y - radius}" stroke="#00f0ff" stroke-width="1.8"/>`;
+        arc = `<path d="M ${x + radius} ${y} A ${radius} ${radius} 0 0 0 ${x} ${y - radius}" fill="none" stroke="rgba(0, 240, 255, 0.55)" stroke-width="1" stroke-dasharray="3,2"/>`;
+      } else if (orientation === "down-right") {
+        clearRect = `<rect x="${x - 5}" y="${y - 2}" width="10" height="${radius + 4}" fill="#061a30"/>`;
+        leaf = `<line x1="${x}" y1="${y}" x2="${x + radius}" y2="${y}" stroke="#00f0ff" stroke-width="1.8"/>`;
+        arc = `<path d="M ${x} ${y + radius} A ${radius} ${radius} 0 0 0 ${x + radius} ${y}" fill="none" stroke="rgba(0, 240, 255, 0.55)" stroke-width="1" stroke-dasharray="3,2"/>`;
+      } else if (orientation === "down-left") {
+        clearRect = `<rect x="${x - 5}" y="${y - 2}" width="10" height="${radius + 4}" fill="#061a30"/>`;
+        leaf = `<line x1="${x}" y1="${y}" x2="${x - radius}" y2="${y}" stroke="#00f0ff" stroke-width="1.8"/>`;
+        arc = `<path d="M ${x} ${y + radius} A ${radius} ${radius} 0 0 1 ${x - radius} ${y}" fill="none" stroke="rgba(0, 240, 255, 0.55)" stroke-width="1" stroke-dasharray="3,2"/>`;
+      }
+      return `<g class="cad-door">${clearRect}${leaf}${arc}</g>`;
+    }
+
+    function drawWindow(x, y, length, horizontal = true) {
+      if (horizontal) {
+        return `
+          <g>
+            <rect x="${x}" y="${y - 4}" width="${length}" height="8" fill="#061a30" stroke="#00f0ff" stroke-width="1.3"/>
+            <line x1="${x}" y1="${y}" x2="${x + length}" y2="${y}" stroke="#4df4ff" stroke-width="1.2"/>
+          </g>
+        `;
+      } else {
+        return `
+          <g>
+            <rect x="${x - 4}" y="${y}" width="8" height="${length}" fill="#061a30" stroke="#00f0ff" stroke-width="1.3"/>
+            <line x1="${x}" y1="${y}" x2="${x}" y2="${y + length}" stroke="#4df4ff" stroke-width="1.2"/>
+          </g>
+        `;
+      }
+    }
+
+    function drawRoomLabel(cx, cy, name, dims, areaTag = "") {
+      return `
+        <g text-anchor="middle" font-family="monospace">
+          <text x="${cx}" y="${cy - 4}" fill="#e6fbff" font-size="11.5" font-weight="bold" letter-spacing="0.04em">${esc(name)}</text>
+          <text x="${cx}" y="${cy + 11}" fill="#4df4ff" font-size="9.5">${esc(dims)}</text>
+          ${areaTag ? `<text x="${cx}" y="${cy + 23}" fill="#84b9cc" font-size="8.5">${esc(areaTag)}</text>` : ""}
+        </g>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // CATEGORY 1: HOUSE / BHK FLOOR PLAN GENERATOR
+    // -------------------------------------------------------------------------
+    function generateHouseBlueprint(prompt, plotInfo) {
+      const lower = prompt.toLowerCase();
+      const bhkMatch = lower.match(/(\d+)\s*bhk/);
+      const bhk = bhkMatch ? Math.min(6, Math.max(1, parseInt(bhkMatch[1], 10))) : 3;
+      const hasBalcony = lower.includes("balcony") || lower.includes("terrace") || lower.includes("deck") || bhk >= 3;
+      const hasStudy = lower.includes("study") || lower.includes("office") || lower.includes("puja") || lower.includes("pooja") || bhk >= 4;
+
+      // Dynamic plot scaling
+      const defaultW = 36 + bhk * 4;
+      const defaultH = 30 + Math.ceil(bhk / 2) * 4;
+      const realW = plotInfo ? plotInfo.widthFt : defaultW;
+      const realH = plotInfo ? plotInfo.heightFt : defaultH;
+      const areaSqFt = plotInfo ? plotInfo.areaSqFt : (realW * realH);
+
+      // Adjust CAD drawing frame proportions subtly based on plot aspect ratio
+      const ratio = Math.max(0.72, Math.min(1.38, realW / realH));
+      let bx = 135, by = 92, bw = 860, bh = 510;
+      if (ratio < 0.95) {
+        bw = Math.round(510 * ratio + 240);
+        bx = Math.round((1130 - bw) / 2);
+      } else if (ratio > 1.15) {
+        bh = Math.max(430, Math.round(860 / ratio));
+        by = Math.round(92 + (510 - bh) / 2);
+      }
+
+      const scaleLabel = plotInfo ? `1:${Math.max(50, Math.round(realW * 2))} @ A2` : "1:100 @ A2";
+      let svg = drawSheetFrame(
+        `RESIDENTIAL FLOOR PLAN — ${bhk} BHK CONFIGURATION`,
+        `PROMPT: "${prompt}"`,
+        `DWG NO: BG-RES-${bhk}01`,
+        scaleLabel,
+        plotInfo ? `PLOT: ${plotInfo.label}` : `EST. FOOTPRINT: ${realW}' × ${realH}'`
+      );
+
+      // Outer Structural Envelope
+      svg += drawDoubleWallBox(bx, by, bw, bh, 9);
+
+      // Structural Column Grid Markers
+      const colXs = [bx + 4, bx + bw * 0.34, bx + bw * 0.67, bx + bw - 4];
+      const colYs = [by + 4, by + bh * 0.5, by + bh - 4];
+      colXs.forEach(cx => {
+        colYs.forEach(cy => {
+          svg += `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" fill="#00f0ff" opacity="0.85"/>`;
+        });
+      });
+
+      // Layout Partitioning
+      const topH = Math.round(bh * 0.45);
+      const midY = by + topH;
+      const topCols = Math.max(2, Math.ceil(bhk / 2) + (hasStudy ? 1 : 0));
+      const topColW = bw / topCols;
+
+      let roomCount = 0;
+
+      // Top Wing Rooms (Bedrooms + Optional Study)
+      for (let i = 0; i < topCols; i++) {
+        const rx = bx + i * topColW;
+        if (i > 0) {
+          svg += `<line x1="${rx}" y1="${by + 9}" x2="${rx}" y2="${midY}" stroke="#00f0ff" stroke-width="4.5"/>`;
+        }
+        const isStudy = hasStudy && i === topCols - 1;
+        const rName = isStudy ? "STUDY / HOME OFFICE" : (i === 0 ? "MASTER BEDROOM 01" : `BEDROOM 0${i + 1}`);
+        const rwFt = Math.round(realW / topCols);
+        const rhFt = Math.round(realH * 0.45);
+        svg += drawRoomLabel(rx + topColW / 2, by + topH * 0.42, rName, `${rwFt}'-0" × ${rhFt}'-0"`, `${rwFt * rhFt} sq.ft`);
+        svg += drawDoor(rx + topColW * 0.22, midY, 26, "right-up");
+        svg += drawWindow(rx + topColW * 0.3, by + 4, topColW * 0.4, true);
+
+        // Bed or Study Desk Symbol
+        if (!isStudy) {
+          const bedW = Math.min(64, topColW * 0.42);
+          const bedH = 52;
+          const bedX = rx + topColW / 2 - bedW / 2;
+          const bedY = by + 22;
+          svg += `
+            <rect x="${bedX}" y="${bedY}" width="${bedW}" height="${bedH}" fill="rgba(0,240,255,0.05)" stroke="rgba(0,240,255,0.45)" stroke-width="1"/>
+            <rect x="${bedX + 5}" y="${bedY + 4}" width="${bedW / 2 - 8}" height="11" fill="none" stroke="rgba(0,240,255,0.45)" stroke-width="0.9"/>
+            <rect x="${bedX + bedW / 2 + 3}" y="${bedY + 4}" width="${bedW / 2 - 8}" height="11" fill="none" stroke="rgba(0,240,255,0.45)" stroke-width="0.9"/>
+          `;
+        } else {
+          svg += `<rect x="${rx + topColW * 0.28}" y="${by + 24}" width="${topColW * 0.44}" height="22" fill="rgba(0,240,255,0.07)" stroke="rgba(0,240,255,0.5)" stroke-width="1"/>`;
+        }
+        roomCount++;
+      }
+
+      // Horizontal Corridor / Mid Spine Wall
+      svg += `<line x1="${bx + 9}" y1="${midY}" x2="${bx + bw - 9}" y2="${midY}" stroke="#00f0ff" stroke-width="4.5"/>`;
+
+      // Bottom Wing: Left (Extra Bedroom / Bath), Center (Living + Dining Hall), Right (Modular Kitchen + Balcony)
+      const leftZoneW = Math.round(bw * 0.28);
+      const rightZoneW = Math.round(bw * 0.27);
+      const centerZoneW = bw - leftZoneW - rightZoneW;
+
+      const xDiv1 = bx + leftZoneW;
+      const xDiv2 = bx + leftZoneW + centerZoneW;
+
+      svg += `<line x1="${xDiv1}" y1="${midY}" x2="${xDiv1}" y2="${by + bh - 9}" stroke="#00f0ff" stroke-width="4.5"/>`;
+      svg += `<line x1="${xDiv2}" y1="${midY}" x2="${xDiv2}" y2="${by + bh - 9}" stroke="#00f0ff" stroke-width="4.5"/>`;
+
+      // Left Zone: Guest Bedroom / Common Washrooms
+      const bathSplitY = midY + Math.round((bh - topH) * 0.42);
+      svg += `<line x1="${bx + 9}" y1="${bathSplitY}" x2="${xDiv1}" y2="${bathSplitY}" stroke="#00f0ff" stroke-width="4"/>`;
+
+      const bathW = Math.round(realW * 0.28);
+      const bathH = Math.round(realH * 0.22);
+      svg += drawRoomLabel(bx + leftZoneW / 2, midY + (bathSplitY - midY) / 2, "COMMON BATH / WC", `${bathW}'-0" × ${bathH}'-0"`);
+      svg += drawDoor(xDiv1, midY + 28, 22, "down-left");
+      svg += drawWindow(bx + 4, midY + 26, 36, false);
+
+      const lowerLeftName = bhk >= 2 ? `BEDROOM 0${topCols - (hasStudy ? 1 : 0) + 1}` : "UTILITY / STORE";
+      const llH = Math.round(realH * 0.33);
+      svg += drawRoomLabel(bx + leftZoneW / 2, bathSplitY + (by + bh - bathSplitY) / 2, lowerLeftName, `${bathW}'-0" × ${llH}'-0"`, `${bathW * llH} sq.ft`);
+      svg += drawDoor(xDiv1, bathSplitY + 32, 25, "down-left");
+      svg += drawWindow(bx + 4, bathSplitY + 42, 54, false);
+      roomCount += 2;
+
+      // Center Zone: Living & Dining Hall + Main Entrance Foyer
+      const livW = Math.round(realW * 0.45);
+      const livH = Math.round(realH * 0.55);
+      svg += drawRoomLabel(xDiv1 + centerZoneW / 2, midY + (bh - topH) * 0.42, "LIVING & DINING HALL", `${livW}'-0" × ${livH}'-0"`, `${livW * livH} sq.ft`);
+      // Main Entrance Double Door at Bottom
+      const mainDoorX = xDiv1 + centerZoneW * 0.45;
+      svg += drawDoor(mainDoorX, by + bh - 4, 34, "right-up");
+      svg += `<text x="${mainDoorX + 18}" y="${by + bh + 18}" fill="#ffbe3b" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">MAIN ENTRY</text>`;
+
+      // Sofa & Dining Table CAD Symbols
+      const sofaX = xDiv1 + 26;
+      const sofaY = midY + 34;
+      svg += `
+        <rect x="${sofaX}" y="${sofaY}" width="84" height="24" fill="rgba(0,240,255,0.06)" stroke="rgba(0,240,255,0.45)" stroke-width="1"/>
+        <rect x="${sofaX}" y="${sofaY + 24}" width="24" height="52" fill="rgba(0,240,255,0.06)" stroke="rgba(0,240,255,0.45)" stroke-width="1"/>
+        <rect x="${sofaX + 34}" y="${sofaY + 36}" width="42" height="24" fill="none" stroke="rgba(0,240,255,0.35)" stroke-width="0.9"/>
+        <ellipse cx="${xDiv2 - 66}" cy="${by + bh - 56}" rx="34" ry="20" fill="rgba(0,240,255,0.05)" stroke="rgba(0,240,255,0.45)" stroke-width="1"/>
+      `;
+      roomCount++;
+
+      // Right Zone: Modular Kitchen + Optional Sit-out Balcony
+      const kitSplitY = hasBalcony ? by + bh - 76 : by + bh - 9;
+      const kitW = Math.round(realW * 0.27);
+      const kitH = Math.round(realH * (hasBalcony ? 0.36 : 0.55));
+      svg += drawRoomLabel(xDiv2 + rightZoneW / 2, midY + (kitSplitY - midY) * 0.48, "MODULAR KITCHEN", `${kitW}'-0" × ${kitH}'-0"`, `${kitW * kitH} sq.ft`);
+      svg += drawDoor(xDiv2, midY + 34, 26, "down-right");
+      svg += drawWindow(bx + bw - 4, midY + 38, 56, false);
+
+      // L-Shaped Kitchen Counter & Sink/Hob
+      svg += `
+        <path d="M ${bx + bw - 34} ${midY + 12} L ${bx + bw - 11} ${midY + 12} L ${bx + bw - 11} ${kitSplitY - 12} L ${xDiv2 + 24} ${kitSplitY - 12} L ${xDiv2 + 24} ${kitSplitY - 32} L ${bx + bw - 34} ${kitSplitY - 32} Z" fill="rgba(0,240,255,0.08)" stroke="rgba(0,240,255,0.55)" stroke-width="1"/>
+        <circle cx="${bx + bw - 22}" cy="${midY + 56}" r="6" fill="none" stroke="#4df4ff" stroke-width="1"/>
+        <circle cx="${bx + bw - 22}" cy="${midY + 74}" r="6" fill="none" stroke="#4df4ff" stroke-width="1"/>
+      `;
+      roomCount++;
+
+      if (hasBalcony) {
+        svg += `<line x1="${xDiv2}" y1="${kitSplitY}" x2="${bx + bw - 9}" y2="${kitSplitY}" stroke="#00f0ff" stroke-width="3.5"/>`;
+        svg += `<rect x="${xDiv2 + 6}" y="${kitSplitY + 4}" width="${rightZoneW - 14}" height="${by + bh - kitSplitY - 10}" fill="url(#glassHatch)" stroke="#4df4ff" stroke-width="1.2" stroke-dasharray="4,2"/>`;
+        svg += drawRoomLabel(xDiv2 + rightZoneW / 2, kitSplitY + 38, "SIT-OUT BALCONY", `${kitW}'-0" × 6'-0"`);
+        svg += drawDoor(xDiv2 + 36, kitSplitY, 24, "right-down");
+        roomCount++;
+      }
+
+      // Exterior CAD Dimensions
+      svg += drawDimensionH(bx, bx + bw, by, `${realW}'-0" TOTAL WIDTH`, -26);
+      for (let i = 0; i < topCols; i++) {
+        svg += drawDimensionH(bx + i * topColW, bx + (i + 1) * topColW, by, `${Math.round(realW / topCols)}'-0"`, -10);
+      }
+      svg += drawDimensionV(bx, by, by + bh, `${realH}'-0" DEPTH`, -32);
+      svg += drawDimensionV(bx, by, midY, `${Math.round(realH * 0.45)}'-0"`, -14);
+      svg += drawDimensionV(bx, midY, by + bh, `${Math.round(realH * 0.55)}'-0"`, -14);
+
+      // Realistic Indian Market Rates (INR per unit)
+      const cementBags = Math.round(areaSqFt * 0.42);
+      const steelKg = Math.round(areaSqFt * 3.8);
+      const bricksNos = Math.round(areaSqFt * 14);
+      const doorsWinCount = bhk * 2 + 4;
+      const tileSqFt = Math.round(areaSqFt * 0.88);
+      const mepSqFt = areaSqFt;
+
+      const boq = [
+        { name: "OPC 53 Grade Cement", spec: "IS:12269 Structural Grade", qty: `${cementBags} Bags`, unitRate: 410, total: cementBags * 410 },
+        { name: "Fe-550D TMT Rebar Steel", spec: "Foundation, Columns & Slab", qty: `${steelKg.toLocaleString()} kg`, unitRate: 68, total: steelKg * 68 },
+        { name: "AAC Blocks & Mortar", spec: "200mm Ext / 100mm Int Walls", qty: `${bricksNos.toLocaleString()} Nos`, unitRate: 48, total: Math.round((bricksNos / 6) * 48) },
+        { name: "Teak Doors & UPVC Windows", spec: "Double-Glazed Acoustic Frame", qty: `${doorsWinCount} Sets`, unitRate: 18500, total: doorsWinCount * 18500 },
+        { name: "GVT Vitrified Flooring", spec: "600x1200mm Anti-Skid Finish", qty: `${tileSqFt.toLocaleString()} sq.ft`, unitRate: 145, total: tileSqFt * 145 },
+        { name: "Concealed MEP & Solar Ready", spec: "FR Copper Wiring & CPVC Piping", qty: `${mepSqFt.toLocaleString()} sq.ft`, unitRate: 280, total: mepSqFt * 280 }
+      ];
+
+      return {
+        svg,
+        dwgCode: `DWG NO: BG-RES-${bhk}01`,
+        dwgScale: `SCALE: ${scaleLabel}`,
+        dwgArea: `GROSS AREA: ${areaSqFt.toLocaleString()} SQ.FT`,
+        tag: "BOQ // RESIDENTIAL",
+        metrics: [
+          { label: "Gross Area", val: `${areaSqFt.toLocaleString()} sq.ft` },
+          { label: "Zones / Rooms", val: `${roomCount} Zones` },
+          { label: "Est. Build", val: `${10 + bhk * 2} Weeks` }
+        ],
+        boq
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // CATEGORY 2: COMPANY / OFFICE LAYOUT GENERATOR
+    // -------------------------------------------------------------------------
+    function generateOfficeBlueprint(prompt, plotInfo) {
+      const lower = prompt.toLowerCase();
+      const seatMatch = lower.match(/(\d+)\s*(?:seat|seats|desk|desks|workstation|people|staff|emp)/);
+      const seats = seatMatch ? Math.min(80, Math.max(6, parseInt(seatMatch[1], 10))) : 20;
+      const cabinMatch = lower.match(/(\d+)\s*(?:cabin|cabins|manager|director)/);
+      const cabins = cabinMatch ? Math.min(5, Math.max(1, parseInt(cabinMatch[1], 10))) : (seats >= 25 ? 2 : 1);
+      const hasServer = lower.includes("server") || lower.includes("noc") || lower.includes("it") || seats >= 16;
+
+      const defaultW = 42 + Math.ceil(seats / 8) * 6;
+      const defaultH = 34 + Math.ceil(seats / 12) * 4;
+      const realW = plotInfo ? plotInfo.widthFt : defaultW;
+      const realH = plotInfo ? plotInfo.heightFt : defaultH;
+      const areaSqFt = plotInfo ? plotInfo.areaSqFt : (realW * realH);
+      const scaleLabel = plotInfo ? `1:${Math.max(50, Math.round(realW * 2))} @ A2` : "1:100 @ A2";
+
+      let svg = drawSheetFrame(
+        `COMMERCIAL OFFICE LAYOUT — ${seats} WORKSTATIONS`,
+        `PROMPT: "${prompt}"`,
+        `DWG NO: BG-OFF-${seats}S`,
+        scaleLabel,
+        plotInfo ? `PLOT: ${plotInfo.label}` : `EST. FLOORPLATE: ${realW}' × ${realH}'`
+      );
+
+      const bx = 135, by = 92, bw = 860, bh = 510;
+      svg += drawDoubleWallBox(bx, by, bw, bh, 9);
+
+      // Left Wing: Reception, Pantry & Server/NOC Room
+      const leftW = 195;
+      const rightW = 225;
+      const centerW = bw - leftW - rightW;
+      const xL = bx + leftW;
+      const xR = bx + leftW + centerW;
+
+      svg += `<line x1="${xL}" y1="${by + 9}" x2="${xL}" y2="${by + bh - 9}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += `<line x1="${xR}" y1="${by + 9}" x2="${xR}" y2="${by + bh - 9}" stroke="#00f0ff" stroke-width="4"/>`;
+
+      // Reception & Waiting Lobby (Bottom Left)
+      const recSplitY = by + bh * 0.56;
+      svg += `<line x1="${bx + 9}" y1="${recSplitY}" x2="${xL}" y2="${recSplitY}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += drawRoomLabel(bx + leftW / 2, recSplitY + (by + bh - recSplitY) * 0.45, "RECEPTION LOBBY", `${Math.round(realW * 0.22)}'-0" × ${Math.round(realH * 0.44)}'-0"`);
+      svg += drawDoor(bx + leftW * 0.45, by + bh - 4, 34, "right-up");
+      svg += drawDoor(xL, recSplitY + 34, 28, "down-right");
+      // Curved Reception Counter
+      svg += `<path d="M ${bx + 36} ${recSplitY + 42} Q ${bx + 95} ${recSplitY + 75} ${bx + 150} ${recSplitY + 42}" fill="none" stroke="#00f0ff" stroke-width="3"/>`;
+
+      // Pantry / Breakout & Server Room (Top Left)
+      const srvSplitY = hasServer ? by + bh * 0.26 : recSplitY;
+      if (hasServer) {
+        svg += `<line x1="${bx + 9}" y1="${srvSplitY}" x2="${xL}" y2="${srvSplitY}" stroke="#00f0ff" stroke-width="4"/>`;
+        svg += drawRoomLabel(bx + leftW / 2, by + (srvSplitY - by) / 2, "SERVER / NOC RACK", `${Math.round(realW * 0.22)}'-0" × ${Math.round(realH * 0.26)}'-0"`, "HVAC COOLING");
+        svg += drawDoor(xL, by + 36, 24, "down-right");
+        // Server Racks
+        for (let r = 0; r < 3; r++) {
+          svg += `<rect x="${bx + 24 + r * 44}" y="${by + 20}" width="32" height="16" fill="rgba(255,190,59,0.12)" stroke="#ffbe3b" stroke-width="1"/>`;
+        }
+      }
+      svg += drawRoomLabel(bx + leftW / 2, (hasServer ? srvSplitY : by) + (recSplitY - (hasServer ? srvSplitY : by)) / 2, "PANTRY & BREAKOUT", `${Math.round(realW * 0.22)}'-0" × ${Math.round(realH * 0.30)}'-0"`);
+      svg += drawDoor(xL, srvSplitY + 32, 24, "down-right");
+
+      // Center Zone: Open Workstation Bay (Dynamic Desk Islands)
+      const podCount = Math.max(2, Math.ceil(seats / 6));
+      const podRows = Math.min(4, podCount);
+      const podAreaTop = by + 48;
+      const podAreaH = bh - 96;
+      const rowStep = podAreaH / podRows;
+
+      let drawnSeats = 0;
+      for (let p = 0; p < podRows; p++) {
+        const py = podAreaTop + p * rowStep + rowStep * 0.22;
+        const seatsInPod = Math.min(Math.ceil(seats / podRows), seats - drawnSeats);
+        const colsInPod = Math.max(2, Math.ceil(seatsInPod / 2));
+        const deskW = Math.min(62, (centerW - 64) / colsInPod);
+        const podTotalW = colsInPod * deskW;
+        const startX = xL + (centerW - podTotalW) / 2;
+
+        // Spine Partition
+        svg += `<line x1="${startX}" y1="${py + 22}" x2="${startX + podTotalW}" y2="${py + 22}" stroke="#00f0ff" stroke-width="2"/>`;
+
+        for (let c = 0; c < colsInPod; c++) {
+          const dx = startX + c * deskW;
+          // Top Desk + Chair
+          if (drawnSeats < seats) {
+            svg += `<rect x="${dx + 2}" y="${py}" width="${deskW - 4}" height="20" fill="rgba(0,240,255,0.07)" stroke="#4df4ff" stroke-width="1"/>`;
+            svg += `<circle cx="${dx + deskW / 2}" cy="${py - 7}" r="4.5" fill="none" stroke="#2effa8" stroke-width="1"/>`;
+            drawnSeats++;
+          }
+          // Bottom Desk + Chair
+          if (drawnSeats < seats) {
+            svg += `<rect x="${dx + 2}" y="${py + 24}" width="${deskW - 4}" height="20" fill="rgba(0,240,255,0.07)" stroke="#4df4ff" stroke-width="1"/>`;
+            svg += `<circle cx="${dx + deskW / 2}" cy="${py + 51}" r="4.5" fill="none" stroke="#2effa8" stroke-width="1"/>`;
+            drawnSeats++;
+          }
+        }
+      }
+
+      svg += `<text x="${xL + centerW / 2}" y="${by + 28}" fill="#00f0ff" font-family="monospace" font-size="11.5" font-weight="bold" text-anchor="middle">OPEN WORKSTATION BAY (${seats} SEATS)</text>`;
+      svg += `<text x="${xL + centerW / 2}" y="${by + bh - 18}" fill="#84b9cc" font-family="monospace" font-size="9.5" text-anchor="middle">CAT-6A STRUCTURED CABLING + 4'-6" MAIN AISLE</text>`;
+
+      // Right Wing: Conference Boardroom + Executive Cabins
+      const confH = Math.round(bh * 0.44);
+      const confBottomY = by + confH;
+      svg += `<line x1="${xR}" y1="${confBottomY}" x2="${bx + bw - 9}" y2="${confBottomY}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += drawRoomLabel(xR + rightW / 2, by + confH * 0.46, "CONFERENCE ROOM", `${Math.round(realW * 0.26)}'-0" × ${Math.round(realH * 0.44)}'-0"`, "12-PAX AV BOARDROOM");
+      svg += drawDoor(xR, by + confH * 0.55, 28, "down-left");
+      svg += drawWindow(bx + bw - 4, by + 36, confH - 72, false);
+      // Boardroom Table
+      svg += `<rect x="${xR + 68}" y="${by + 42}" width="88" height="${confH - 84}" rx="12" fill="rgba(0,240,255,0.06)" stroke="#4df4ff" stroke-width="1.2"/>`;
+
+      // Executive Cabins
+      const remH = bh - confH;
+      const cabinH = remH / cabins;
+      for (let k = 0; k < cabins; k++) {
+        const cy = confBottomY + k * cabinH;
+        if (k > 0) {
+          svg += `<line x1="${xR}" y1="${cy}" x2="${bx + bw - 9}" y2="${cy}" stroke="#00f0ff" stroke-width="4"/>`;
+        }
+        svg += drawRoomLabel(xR + rightW / 2, cy + cabinH / 2, `EXEC CABIN 0${k + 1}`, `${Math.round(realW * 0.26)}'-0" × ${Math.round((realH * 0.56) / cabins)}'-0"`);
+        svg += drawDoor(xR, cy + 26, 25, "down-left");
+        svg += drawWindow(bx + bw - 4, cy + 24, cabinH - 48, false);
+      }
+
+      // CAD Dimensions
+      svg += drawDimensionH(bx, bx + bw, by, `${realW}'-0" TOTAL SPAN`, -26);
+      svg += drawDimensionH(bx, xL, by, `${Math.round(realW * 0.22)}'-0"`, -10);
+      svg += drawDimensionH(xL, xR, by, `${Math.round(realW * 0.52)}'-0"`, -10);
+      svg += drawDimensionH(xR, bx + bw, by, `${Math.round(realW * 0.26)}'-0"`, -10);
+      svg += drawDimensionV(bx, by, by + bh, `${realH}'-0" DEPTH`, -30);
+
+      const glassLinearFt = Math.round((confH + remH) / 6 + cabins * 12);
+      const boq = [
+        { name: "Modular Workstation Pods", spec: "1200x600mm Desk + Acoustic Screen", qty: `${seats} Units`, unitRate: 11500, total: seats * 11500 },
+        { name: "Ergonomic Mesh Task Chairs", spec: "BIFMA Certified Lumbar Support", qty: `${seats + 12} Nos`, unitRate: 6800, total: (seats + 12) * 6800 },
+        { name: "12mm Toughened Glass Partitions", spec: "Anodized Slim Aluminum Profile", qty: `${glassLinearFt} r.ft`, unitRate: 2450, total: glassLinearFt * 2450 },
+        { name: "Carpet Tiles & Grid Ceiling", spec: "600x600mm Mineral Fiber Acoustic", qty: `${areaSqFt.toLocaleString()} sq.ft`, unitRate: 195, total: areaSqFt * 195 },
+        { name: "Cat-6A Networking & PoE Rack", spec: "24-Port Managed Switch + Wi-Fi 6 AP", qty: `${seats + 6} Nodes`, unitRate: 3200, total: (seats + 6) * 3200 },
+        { name: "VRV / Ductable HVAC & Fire", spec: "Energy-Efficient Inverter Tonnage", qty: `${Math.ceil(areaSqFt / 130)} TR`, unitRate: 42000, total: Math.ceil(areaSqFt / 130) * 42000 }
+      ];
+
+      return {
+        svg,
+        dwgCode: `DWG NO: BG-OFF-${seats}S`,
+        dwgScale: `SCALE: ${scaleLabel}`,
+        dwgArea: `GROSS AREA: ${areaSqFt.toLocaleString()} SQ.FT`,
+        tag: "BOQ // COMMERCIAL",
+        metrics: [
+          { label: "Floor Area", val: `${areaSqFt.toLocaleString()} sq.ft` },
+          { label: "Capacity", val: `${seats} Seats + ${cabins} Cabins` },
+          { label: "Fit-Out Time", val: `${Math.max(4, Math.ceil(seats / 5))} Weeks` }
+        ],
+        boq
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // CATEGORY 3: SCHOOL CAMPUS BLUEPRINT GENERATOR
+    // -------------------------------------------------------------------------
+    function generateSchoolBlueprint(prompt, plotInfo) {
+      const lower = prompt.toLowerCase();
+      const floorMatch = lower.match(/(\d+)\s*(?:floor|floors|storey|story|level)/);
+      const floors = floorMatch ? Math.min(5, Math.max(1, parseInt(floorMatch[1], 10))) : 2;
+      const hasLab = lower.includes("lab") || lower.includes("science") || lower.includes("stem") || floors >= 2;
+
+      const defaultW = 92;
+      const defaultH = 56;
+      const realW = plotInfo ? plotInfo.widthFt : defaultW;
+      const realH = plotInfo ? plotInfo.heightFt : defaultH;
+      const footprintSqFt = plotInfo ? plotInfo.areaSqFt : (realW * realH);
+      const totalArea = footprintSqFt * floors;
+      const scaleLabel = plotInfo ? `1:${Math.max(100, Math.round(realW * 2.2))} @ A2` : "1:200 @ A2";
+
+      let svg = drawSheetFrame(
+        `EDUCATIONAL CAMPUS BLUEPRINT — ${floors}-FLOOR ACADEMIC BLOCK`,
+        `PROMPT: "${prompt}"`,
+        `DWG NO: BG-EDU-F${floors}`,
+        scaleLabel,
+        plotInfo ? `PLOT: ${plotInfo.label}` : `FOOTPRINT: ${realW}' × ${realH}' (${floors} FLOORS)`
+      );
+
+      const bx = 135, by = 92, bw = 860, bh = 510;
+      svg += drawDoubleWallBox(bx, by, bw, bh, 9);
+
+      // Central Double-Loaded Corridor
+      const corrH = 84;
+      const topWingH = (bh - corrH) / 2;
+      const corrTop = by + topWingH;
+      const corrBot = corrTop + corrH;
+
+      svg += `<line x1="${bx + 9}" y1="${corrTop}" x2="${bx + bw - 9}" y2="${corrTop}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += `<line x1="${bx + 9}" y1="${corrBot}" x2="${bx + bw - 9}" y2="${corrBot}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += `<rect x="${bx + 12}" y="${corrTop + 3}" width="${bw - 24}" height="${corrH - 6}" fill="rgba(0,240,255,0.03)"/>`;
+      svg += `<text x="${bx + bw / 2}" y="${corrTop + corrH / 2 + 4}" fill="#4df4ff" font-family="monospace" font-size="11" font-weight="bold" letter-spacing="0.14em" text-anchor="middle">10'-0" WIDE CENTRAL ACADEMIC CORRIDOR // TYPICAL FLOOR PLAN (1 TO ${floors})</text>`;
+
+      // Left & Right Fire Escape Staircases
+      const stairW = 92;
+      const xStairL = bx + stairW;
+      const xStairR = bx + bw - stairW;
+      svg += `<line x1="${xStairL}" y1="${by + 9}" x2="${xStairL}" y2="${corrTop}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += `<line x1="${xStairR}" y1="${by + 9}" x2="${xStairR}" y2="${corrTop}" stroke="#00f0ff" stroke-width="4"/>`;
+
+      // Draw Staircase Treads
+      [bx + 14, xStairR + 6].forEach((sx, idx) => {
+        for (let step = 0; step < 12; step++) {
+          const sy = by + 24 + step * 13;
+          svg += `<line x1="${sx}" y1="${sy}" x2="${sx + stairW - 22}" y2="${sy}" stroke="rgba(0,240,255,0.55)" stroke-width="1"/>`;
+        }
+        svg += `<text x="${sx + (stairW - 22) / 2}" y="${corrTop - 12}" fill="#ffbe3b" font-family="monospace" font-size="9" font-weight="bold" text-anchor="middle">STAIR 0${idx + 1}</text>`;
+      });
+
+      // Top Wing: 3 Standard Classrooms between Staircases
+      const classZoneW = bw - stairW * 2;
+      const classW = classZoneW / 3;
+      const clsRealW = Math.round((realW * 0.78) / 3);
+      const clsRealH = Math.round(realH * 0.42);
+      for (let c = 0; c < 3; c++) {
+        const cx = xStairL + c * classW;
+        if (c > 0) {
+          svg += `<line x1="${cx}" y1="${by + 9}" x2="${cx}" y2="${corrTop}" stroke="#00f0ff" stroke-width="4"/>`;
+        }
+        svg += drawRoomLabel(cx + classW / 2, by + 42, `CLASSROOM 10${c + 1}`, `${clsRealW}'-0" × ${clsRealH}'-0"`, "30 STUDENTS");
+        svg += drawDoor(cx + 28, corrTop, 26, "right-up");
+        svg += drawWindow(cx + 34, by + 4, classW - 68, true);
+
+        // Smartboard & Student Desk Grid
+        svg += `<line x1="${cx + 45}" y1="${by + 14}" x2="${cx + classW - 45}" y2="${by + 14}" stroke="#2effa8" stroke-width="2.5"/>`;
+        for (let r = 0; r < 3; r++) {
+          for (let col = 0; col < 3; col++) {
+            const dx = cx + 28 + col * ((classW - 56) / 3);
+            const dy = by + 84 + r * 32;
+            svg += `<rect x="${dx}" y="${dy}" width="38" height="14" fill="rgba(0,240,255,0.06)" stroke="rgba(0,240,255,0.42)" stroke-width="0.9"/>`;
+          }
+        }
+      }
+
+      // Bottom Wing: Left (Science/STEM Lab), Center (Library & Admin), Right (Faculty & Restrooms)
+      const labW = Math.round(bw * 0.36);
+      const libW = Math.round(bw * 0.38);
+      const facW = bw - labW - libW;
+      const xB1 = bx + labW;
+      const xB2 = bx + labW + libW;
+
+      svg += `<line x1="${xB1}" y1="${corrBot}" x2="${xB1}" y2="${by + bh - 9}" stroke="#00f0ff" stroke-width="4"/>`;
+      svg += `<line x1="${xB2}" y1="${corrBot}" x2="${xB2}" y2="${by + bh - 9}" stroke="#00f0ff" stroke-width="4"/>`;
+
+      // Science / STEM Lab
+      const labLabel = hasLab ? "SCIENCE & STEM LAB" : "CLASSROOM 104";
+      svg += drawRoomLabel(bx + labW / 2, corrBot + 42, labLabel, `${Math.round(realW * 0.36)}'-0" × ${clsRealH}'-0"`, "FUME HOOD + WORKBENCHES");
+      svg += drawDoor(bx + labW - 54, corrBot, 28, "right-down");
+      svg += drawWindow(bx + 36, by + bh - 4, labW - 72, true);
+      // Lab Benches
+      for (let b = 0; b < 3; b++) {
+        const ly = corrBot + 82 + b * 34;
+        svg += `<rect x="${bx + 34}" y="${ly}" width="${labW - 68}" height="16" fill="rgba(46,255,168,0.07)" stroke="rgba(46,255,168,0.45)" stroke-width="1"/>`;
+      }
+
+      // Library & Main Campus Entrance
+      svg += drawRoomLabel(xB1 + libW / 2, corrBot + 42, "LIBRARY & RESOURCE HUB", `${Math.round(realW * 0.38)}'-0" × ${clsRealH}'-0"`, "DIGITAL ARCHIVE + READING");
+      svg += drawDoor(xB1 + 36, corrBot, 28, "right-down");
+      svg += drawDoor(xB1 + libW * 0.48, by + bh - 4, 34, "right-up");
+      svg += `<text x="${xB1 + libW * 0.52}" y="${by + bh + 18}" fill="#ffbe3b" font-family="monospace" font-size="9.5" font-weight="bold" text-anchor="middle">CAMPUS MAIN PORTICO</text>`;
+      // Bookshelf Stacks
+      for (let s = 0; s < 4; s++) {
+        const sx = xB1 + 34 + s * 68;
+        svg += `<rect x="${sx}" y="${corrBot + 84}" width="44" height="58" fill="rgba(0,240,255,0.05)" stroke="rgba(0,240,255,0.45)" stroke-width="1"/>`;
+      }
+
+      // Faculty Room & Washrooms
+      const wcSplitY = corrBot + topWingH * 0.52;
+      svg += `<line x1="${xB2}" y1="${wcSplitY}" x2="${bx + bw - 9}" y2="${wcSplitY}" stroke="#00f0ff" stroke-width="3.5"/>`;
+      svg += drawRoomLabel(xB2 + facW / 2, corrBot + (wcSplitY - corrBot) / 2, "FACULTY STAFF ROOM", `${Math.round(realW * 0.26)}'-0" × 12'-0"`);
+      svg += drawDoor(xB2 + 24, corrBot, 24, "right-down");
+      svg += drawRoomLabel(xB2 + facW / 2, wcSplitY + (by + bh - wcSplitY) / 2, "STUDENT WASHROOMS", `${Math.round(realW * 0.26)}'-0" × 11'-0"`);
+
+      // CAD Dimensions
+      svg += drawDimensionH(bx, bx + bw, by, `${realW}'-0" CAMPUS BLOCK LENGTH`, -26);
+      svg += drawDimensionV(bx, by, by + bh, `${realH}'-0" WIDTH`, -30);
+
+      const classroomsTotal = floors * 4;
+      const concreteCuM = Math.round(totalArea * 0.036);
+      const steelTons = Math.round(totalArea * 0.0046 * 10) / 10;
+      const deskSets = classroomsTotal * 15;
+      const labUnits = floors * 2;
+
+      const boq = [
+        { name: "M30 RCC Structural Frame", spec: `Seismic Zone-IV (${floors}-Storey)`, qty: `${concreteCuM} m³`, unitRate: 6400, total: concreteCuM * 6400 },
+        { name: "Fe-550D Structural Steel", spec: "Columns, Long-Span Beams & Stairs", qty: `${steelTons} Tons`, unitRate: 67500, total: Math.round(steelTons * 67500) },
+        { name: "Dual-Seater Classroom Desks", spec: "Powder-Coated Steel + Plywood", qty: `${deskSets} Sets`, unitRate: 4800, total: deskSets * 4800 },
+        { name: "Interactive Smartboards", spec: "75-inch 4K UHD Touch Display", qty: `${classroomsTotal} Units`, unitRate: 85000, total: classroomsTotal * 85000 },
+        { name: "Science & STEM Lab Benches", spec: "Granite Top + Gas/Water Valves", qty: `${labUnits} Labs`, unitRate: 265000, total: labUnits * 265000 },
+        { name: "Fire Hydrant, PA & Solar Rooftop", spec: "NBC Safety Compliant + 30kW Solar", qty: `${totalArea.toLocaleString()} sq.ft`, unitRate: 260, total: totalArea * 260 }
+      ];
+
+      return {
+        svg,
+        dwgCode: `DWG NO: BG-EDU-F${floors}`,
+        dwgScale: `SCALE: ${scaleLabel}`,
+        dwgArea: `TOTAL AREA: ${totalArea.toLocaleString()} SQ.FT (${floors}F)`,
+        tag: "BOQ // INSTITUTIONAL",
+        metrics: [
+          { label: "Total Area", val: `${totalArea.toLocaleString()} sq.ft` },
+          { label: "Capacity", val: `${classroomsTotal * 30} Students` },
+          { label: "Build Time", val: `${floors * 12} Weeks` }
+        ],
+        boq
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // CATEGORY 4: SCIENCE / TECH PROJECT SCHEMATIC GENERATOR
+    // -------------------------------------------------------------------------
+    function generateTechSchematic(prompt, plotInfo) {
+      const lower = prompt.toLowerCase();
+      let projectTitle = prompt.toUpperCase();
+      let mcuName = "ESP32-S3 / ARDUINO NANO";
+      let sensorA = { code: "U1", name: "HC-SR04 ULTRASONIC", pins: "VCC, TRIG(D9), ECHO(D10), GND" };
+      let sensorB = { code: "U2", name: "IR PROXIMITY / LEVEL", pins: "5V, OUT(D4), GND" };
+      let actuator = { code: "M1", name: "MG996R HIGH-TORQUE SERVO", pins: "PWM(D6), 6V EXT, GND" };
+      let powerSrc = "7.4V 2200mAh Li-Ion + LM2596 5V Buck";
+      let mechLabel = "3D-PRINTED ABS ENCLOSURE & HINGED LID";
+
+      let boq = [
+        { name: "Microcontroller Board", spec: "Arduino Nano / ESP32 DevKit", qty: "1 No", unitRate: 480, total: 480 },
+        { name: "Ultrasonic Distance Sensor", spec: "HC-SR04 (2cm–400cm Range)", qty: "2 Nos", unitRate: 110, total: 220 },
+        { name: "High-Torque Metal Gear Servo", spec: "MG996R 11kg-cm Lid Actuator", qty: "1 No", unitRate: 420, total: 420 },
+        { name: "Li-Ion Battery + Buck Module", spec: "2S 7.4V 2200mAh + LM2596 5V", qty: "1 Set", unitRate: 650, total: 650 },
+        { name: "3D-Printed Enclosure & Hinges", spec: "PETG / ABS Filament + Brass Inserts", qty: "450 g", unitRate: 2.2, total: 990 },
+        { name: "Zero-PCB, Headers & Silicone Wire", spec: "22 AWG Prototyping Kit + OLED", qty: "1 Kit", unitRate: 390, total: 390 }
+      ];
+
+      if (lower.includes("solar") || lower.includes("irrigation") || lower.includes("plant") || lower.includes("farm")) {
+        mcuName = "ESP32 WIFI + BLE MCU";
+        sensorA = { code: "S1", name: "CAPACITIVE SOIL MOISTURE", pins: "3.3V, AOUT(GPIO34), GND" };
+        sensorB = { code: "S2", name: "DHT22 TEMP & HUMIDITY", pins: "3.3V, DATA(GPIO4), GND" };
+        actuator = { code: "P1", name: "12V DC PUMP + 1CH RELAY", pins: "IN(GPIO26), COM, NO" };
+        powerSrc = "10W Solar Panel + TP4056 + 18650 Pack";
+        mechLabel = "IP65 WEATHERPROOF SOLAR CONTROLLER BOX";
+        boq = [
+          { name: "ESP32-WROOM-32 Wi-Fi MCU", spec: "Dual-Core IoT Telemetry Board", qty: "1 No", unitRate: 520, total: 520 },
+          { name: "Capacitive Soil Moisture Sensor", spec: "Corrosion-Resistant V2.0 Probe", qty: "2 Nos", unitRate: 145, total: 290 },
+          { name: "12V Submersible Pump & Relay", spec: "240L/H Brushless + Opto-Relay", qty: "1 Set", unitRate: 460, total: 460 },
+          { name: "10W Polycrystalline Solar Panel", spec: "12V Mini PV + MPPT Charge Board", qty: "1 Set", unitRate: 980, total: 980 },
+          { name: "IP65 ABS Weatherproof Enclosure", spec: "PG7 Cable Glands + DIN Rail", qty: "1 No", unitRate: 490, total: 490 },
+          { name: "Drip Tubing & Solenoid Manifold", spec: "6mm UV-Stabilized Irrigation Line", qty: "10 m", unitRate: 45, total: 450 }
+        ];
+      } else if (lower.includes("weather") || lower.includes("air") || lower.includes("aqi") || lower.includes("pollution")) {
+        mcuName = "ESP8266 / ESP32 IOT NODE";
+        sensorA = { code: "S1", name: "BME280 PRESSURE/TEMP/RH", pins: "3.3V, SDA(D2), SCL(D1)" };
+        sensorB = { code: "S2", name: "PMS5003 PM2.5 LASER SENSOR", pins: "5V, TX(D5), RX(D6)" };
+        actuator = { code: "D1", name: "0.96\" I2C OLED + BUZZER", pins: "SDA, SCL, ALERT(D7)" };
+        powerSrc = "5V USB-C + 3.7V LiPo UPS Shield";
+        mechLabel = "LOUVERED STEVENSON RADIATION SHIELD";
+        boq = [
+          { name: "ESP32 IoT Microcontroller", spec: "Wi-Fi Cloud Logger + MQTT", qty: "1 No", unitRate: 520, total: 520 },
+          { name: "BME280 Environmental Sensor", spec: "Temp, Humidity & Barometric I2C", qty: "1 No", unitRate: 380, total: 380 },
+          { name: "Laser Particulate Matter Sensor", spec: "PMS5003 PM1.0 / PM2.5 / PM10", qty: "1 No", unitRate: 1450, total: 1450 },
+          { name: "0.96-inch I2C OLED Display", spec: "128x64 SSD1306 High-Contrast", qty: "1 No", unitRate: 240, total: 240 },
+          { name: "3D-Printed Louvered Housing", spec: "White ASA UV-Resistant Shield", qty: "380 g", unitRate: 2.5, total: 950 },
+          { name: "LiPo UPS & Custom PCB", spec: "3.7V 3000mAh + Solar Input", qty: "1 Set", unitRate: 620, total: 620 }
+        ];
+      } else if (lower.includes("rover") || lower.includes("robot") || lower.includes("car") || lower.includes("bot")) {
+        mcuName = "ARDUINO UNO R3 + L298N";
+        sensorA = { code: "U1", name: "SERVO-MOUNTED ULTRASONIC", pins: "TRIG(A0), ECHO(A1), SRV(D3)" };
+        sensorB = { code: "U2", name: "DUAL IR LINE / CLIFF ARRAY", pins: "5V, L_OUT(D2), R_OUT(D4)" };
+        actuator = { code: "M1", name: "4X BO GEAR MOTORS + L298N", pins: "ENA, IN1..IN4, ENB" };
+        powerSrc = "11.1V 3S LiPo Battery Pack";
+        mechLabel = "LASER-CUT ACRYLIC 4WD CHASSIS";
+        boq = [
+          { name: "Arduino Uno R3 + Sensor Shield", spec: "ATmega328P V5.0 Expansion", qty: "1 Set", unitRate: 640, total: 640 },
+          { name: "L298N Dual H-Bridge Driver", spec: "2A Peak Dual DC Motor Control", qty: "1 No", unitRate: 210, total: 210 },
+          { name: "4WD Acrylic Chassis + BO Motors", spec: "300 RPM Gear Motors + 65mm Wheels", qty: "1 Kit", unitRate: 780, total: 780 },
+          { name: "Ultrasonic + SG90 Pan Turret", spec: "180° Obstacle Radar Scanner", qty: "1 Set", unitRate: 260, total: 260 },
+          { name: "3S 11.1V 2200mAh LiPo + Charger", spec: "High-Discharge XT60 Pack", qty: "1 Set", unitRate: 1350, total: 1350 },
+          { name: "Brass Standoffs, Jumper & Switch", spec: "M3 Hardware & Toggle Power", qty: "1 Kit", unitRate: 240, total: 240 }
+        ];
+      }
+
+      const envelopeLabel = plotInfo ? `ENCLOSURE: ${plotInfo.label}` : "ENVELOPE: 280mm × 220mm × 340mm";
+      let svg = drawSheetFrame(
+        `ENGINEERING SCHEMATIC — ${projectTitle}`,
+        `PROMPT: "${prompt}"`,
+        "DWG NO: BG-SCH-904",
+        "SCALE: 1:2 @ A2",
+        envelopeLabel
+      );
+
+      // Left Panel: Electronic Wiring & Pinout Diagram
+      svg += `
+        <rect x="48" y="64" width="635" height="575" fill="rgba(4, 19, 36, 0.72)" stroke="#00f0ff" stroke-width="1.5"/>
+        <rect x="48" y="64" width="635" height="28" fill="rgba(0, 240, 255, 0.12)" stroke="#00f0ff" stroke-width="1"/>
+        <text x="62" y="82" fill="#00f0ff" font-family="monospace" font-size="11" font-weight="bold">SECTION A-A: ELECTRONIC PINOUT & WIRING SCHEMATIC</text>
+      `;
+
+      // Central Microcontroller Block
+      const mx = 285, my = 245, mw = 175, mh = 225;
+      svg += `
+        <rect x="${mx}" y="${my}" width="${mw}" height="${mh}" rx="4" fill="#061a30" stroke="#00f0ff" stroke-width="2.2" filter="url(#cyanGlow)"/>
+        <rect x="${mx + 8}" y="${my + 8}" width="${mw - 16}" height="34" fill="rgba(0, 240, 255, 0.14)" stroke="#4df4ff" stroke-width="1"/>
+        <text x="${mx + mw / 2}" y="${my + 24}" fill="#00f0ff" font-family="monospace" font-size="10.5" font-weight="bold" text-anchor="middle">MAIN CONTROLLER</text>
+        <text x="${mx + mw / 2}" y="${my + 36}" fill="#e6fbff" font-family="monospace" font-size="8.5" text-anchor="middle">${esc(mcuName)}</text>
+      `;
+
+      // MCU Pin Labels (Left & Right)
+      const leftPins = ["VIN / 5V", "GND", "D9 / TRIG", "D10 / ECHO", "D4 / IN_2", "A0 / ADC"];
+      const rightPins = ["5V_OUT", "GND_REF", "D6 / PWM", "D7 / BUZZ", "SDA / I2C", "SCL / I2C"];
+      leftPins.forEach((p, idx) => {
+        const py = my + 66 + idx * 26;
+        svg += `<line x1="${mx - 12}" y1="${py}" x2="${mx}" y2="${py}" stroke="#00f0ff" stroke-width="1.8"/>`;
+        svg += `<text x="${mx + 8}" y="${py + 3}" fill="#84b9cc" font-family="monospace" font-size="8.5">${p}</text>`;
+      });
+      rightPins.forEach((p, idx) => {
+        const py = my + 66 + idx * 26;
+        svg += `<line x1="${mx + mw}" y1="${py}" x2="${mx + mw + 12}" y2="${py}" stroke="#00f0ff" stroke-width="1.8"/>`;
+        svg += `<text x="${mx + mw - 8}" y="${py + 3}" fill="#84b9cc" font-family="monospace" font-size="8.5" text-anchor="end">${p}</text>`;
+      });
+
+      // Power Supply Block (Top Center)
+      svg += `
+        <rect x="275" y="116" width="195" height="68" rx="4" fill="#061a30" stroke="#ffbe3b" stroke-width="1.6"/>
+        <text x="372" y="137" fill="#ffbe3b" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">PWR1: REGULATED SUPPLY</text>
+        <text x="372" y="153" fill="#e6fbff" font-family="monospace" font-size="8.5" text-anchor="middle">${esc(powerSrc)}</text>
+        <text x="372" y="168" fill="#2effa8" font-family="monospace" font-size="8.5" text-anchor="middle">5.0V DC @ 3.0A MAX // FUSED</text>
+        <polyline points="335,184 335,212 245,212 245,311 273,311" fill="none" stroke="#ffbe3b" stroke-width="1.6"/>
+        <polyline points="405,184 405,212 495,212 495,311 472,311" fill="none" stroke="#4df4ff" stroke-width="1.4" stroke-dasharray="4,2"/>
+      `;
+
+      // Sensor A Block (Top Left)
+      svg += `
+        <rect x="68" y="210" width="162" height="84" rx="4" fill="#061a30" stroke="#2effa8" stroke-width="1.6"/>
+        <text x="149" y="231" fill="#2effa8" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">${esc(sensorA.code)}: PRIMARY SENSOR</text>
+        <text x="149" y="247" fill="#e6fbff" font-family="monospace" font-size="8.5" text-anchor="middle">${esc(sensorA.name)}</text>
+        <text x="149" y="264" fill="#84b9cc" font-family="monospace" font-size="8" text-anchor="middle">${esc(sensorA.pins)}</text>
+        <polyline points="230,248 258,248 258,363 273,363" fill="none" stroke="#2effa8" stroke-width="1.5"/>
+        <polyline points="230,268 250,268 250,389 273,389" fill="none" stroke="#00f0ff" stroke-width="1.5"/>
+      `;
+
+      // Sensor B Block (Bottom Left)
+      svg += `
+        <rect x="68" y="370" width="162" height="84" rx="4" fill="#061a30" stroke="#2effa8" stroke-width="1.6"/>
+        <text x="149" y="391" fill="#2effa8" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">${esc(sensorB.code)}: AUX SENSOR</text>
+        <text x="149" y="407" fill="#e6fbff" font-family="monospace" font-size="8.5" text-anchor="middle">${esc(sensorB.name)}</text>
+        <text x="149" y="424" fill="#84b9cc" font-family="monospace" font-size="8" text-anchor="middle">${esc(sensorB.pins)}</text>
+        <polyline points="230,415 273,415" fill="none" stroke="#2effa8" stroke-width="1.5"/>
+      `;
+
+      // Actuator Block (Top Right)
+      svg += `
+        <rect x="502" y="210" width="165" height="88" rx="4" fill="#061a30" stroke="#00f0ff" stroke-width="1.8"/>
+        <text x="584" y="231" fill="#00f0ff" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">${esc(actuator.code)}: ACTUATOR</text>
+        <text x="584" y="247" fill="#e6fbff" font-family="monospace" font-size="8.5" text-anchor="middle">${esc(actuator.name)}</text>
+        <text x="584" y="264" fill="#84b9cc" font-family="monospace" font-size="8" text-anchor="middle">${esc(actuator.pins)}</text>
+        <polyline points="472,363 488,363 488,254 502,254" fill="none" stroke="#00f0ff" stroke-width="1.8"/>
+      `;
+
+      // Status Telemetry / Display Block (Bottom Right)
+      svg += `
+        <rect x="502" y="370" width="165" height="84" rx="4" fill="#061a30" stroke="#4df4ff" stroke-width="1.5"/>
+        <text x="584" y="391" fill="#4df4ff" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">UI1: STATUS & I2C</text>
+        <text x="584" y="407" fill="#e6fbff" font-family="monospace" font-size="8.5" text-anchor="middle">0.96" OLED + PIEZO ALERT</text>
+        <text x="584" y="424" fill="#84b9cc" font-family="monospace" font-size="8" text-anchor="middle">ADDR: 0x3C // 400kHz</text>
+        <polyline points="472,415 502,415" fill="none" stroke="#4df4ff" stroke-width="1.5"/>
+        <polyline points="472,441 502,441" fill="none" stroke="#4df4ff" stroke-width="1.5"/>
+      `;
+
+      // Schematic Legend Footer
+      svg += `
+        <g transform="translate(68, 520)" font-family="monospace" font-size="9">
+          <rect x="0" y="0" width="598" height="96" fill="rgba(6, 26, 48, 0.9)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <text x="14" y="20" fill="#00f0ff" font-weight="bold">ELECTRICAL DESIGN NOTES & BUS LEGEND:</text>
+          <line x1="14" y1="38" x2="48" y2="38" stroke="#ffbe3b" stroke-width="2"/><text x="56" y="41" fill="#e6fbff">+5V / +7.4V POWER RAIL</text>
+          <line x1="235" y1="38" x2="269" y2="38" stroke="#2effa8" stroke-width="2"/><text x="277" y="41" fill="#e6fbff">SENSOR SIGNAL BUS</text>
+          <line x1="430" y1="38" x2="464" y2="38" stroke="#00f0ff" stroke-width="2"/><text x="472" y="41" fill="#e6fbff">PWM / I2C CONTROL</text>
+          <text x="14" y="64" fill="#84b9cc">1. INSTALL 1000uF ELECTROLYTIC CAPACITOR ACROSS SERVO/PUMP RAIL TO PREVENT MCU BROWNOUT.</text>
+          <text x="14" y="81" fill="#84b9cc">2. COMMON GROUND STAR-POINT ROUTED AT LM2596 BUCK CONVERTER OUTPUT TERMINAL.</text>
+        </g>
+      `;
+
+      // Right Panel: Mechanical CAD Assembly Cross-Section
+      svg += `
+        <rect x="704" y="64" width="464" height="575" fill="rgba(4, 19, 36, 0.72)" stroke="#00f0ff" stroke-width="1.5"/>
+        <rect x="704" y="64" width="464" height="28" fill="rgba(0, 240, 255, 0.12)" stroke="#00f0ff" stroke-width="1"/>
+        <text x="718" y="82" fill="#00f0ff" font-family="monospace" font-size="11" font-weight="bold">SECTION B-B: MECHANICAL CAD ASSEMBLY</text>
+      `;
+
+      // Mechanical Chassis / Enclosure Isometric-Front Orthographic View
+      const ex = 825, ey = 215, ew = 220, eh = 310;
+      // Hinged Top Lid (Open 35 deg)
+      svg += `
+        <g>
+          <polygon points="${ex},${ey} ${ex + ew - 24},${ey - 82} ${ex + ew - 14},${ey - 68} ${ex + 10},${ey + 12}" fill="url(#wallHatch)" stroke="#00f0ff" stroke-width="2" filter="url(#cyanGlow)"/>
+          <circle cx="${ex + 6}" cy="${ey + 4}" r="6" fill="#ffbe3b" stroke="#061a30" stroke-width="1.5"/>
+          <path d="M ${ex + 130} ${ey} A 130 130 0 0 0 ${ex + 105} ${ey - 75}" fill="none" stroke="#ffbe3b" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrowEnd)"/>
+          <text x="${ex + 146}" y="${ey - 36}" fill="#ffbe3b" font-family="monospace" font-size="9">35° SWING ARC</text>
+        </g>
+      `;
+
+      // Main Enclosure Walls (Double-walled cross-section)
+      svg += drawDoubleWallBox(ex, ey, ew, eh, 10);
+
+      // Internal Electronics Bay Partition
+      svg += `<line x1="${ex + 10}" y1="${ey + 78}" x2="${ex + ew - 10}" y2="${ey + 78}" stroke="#00f0ff" stroke-width="2.5"/>`;
+      svg += `<rect x="${ex + 32}" y="${ey + 24}" width="156" height="38" fill="rgba(0,240,255,0.08)" stroke="#4df4ff" stroke-width="1"/>`;
+      svg += `<text x="${ex + ew / 2}" y="${ey + 47}" fill="#e6fbff" font-family="monospace" font-size="9.5" text-anchor="middle">MCU + BATTERY BAY</text>`;
+
+      // Front Sensor Bezel Eyes
+      svg += `
+        <circle cx="${ex + 74}" cy="${ey + 118}" r="16" fill="#041324" stroke="#2effa8" stroke-width="1.8"/>
+        <circle cx="${ex + 74}" cy="${ey + 118}" r="8" fill="none" stroke="#2effa8" stroke-width="1"/>
+        <circle cx="${ex + 146}" cy="${ey + 118}" r="16" fill="#041324" stroke="#2effa8" stroke-width="1.8"/>
+        <circle cx="${ex + 146}" cy="${ey + 118}" r="8" fill="none" stroke="#2effa8" stroke-width="1"/>
+        <text x="${ex + ew / 2}" y="${ey + 152}" fill="#2effa8" font-family="monospace" font-size="9" text-anchor="middle">FRONT SENSOR ARRAY</text>
+      `;
+
+      // Lower Chamber / Payload Bay
+      svg += `<rect x="${ex + 24}" y="${ey + 174}" width="${ew - 48}" height="114" fill="rgba(0,240,255,0.04)" stroke="rgba(0,240,255,0.4)" stroke-width="1" stroke-dasharray="5,3"/>`;
+      svg += `<text x="${ex + ew / 2}" y="${ey + 235}" fill="#84b9cc" font-family="monospace" font-size="9.5" text-anchor="middle">PRIMARY CHAMBER / PAYLOAD</text>`;
+
+      // Leader Callouts
+      svg += `
+        <polyline points="${ex + 6},${ey + 4} 758,${ey - 22} 720,${ey - 22}" fill="none" stroke="#ffbe3b" stroke-width="1.2"/>
+        <text x="718" y="${ey - 27}" fill="#ffbe3b" font-family="monospace" font-size="8.5" font-weight="bold">SERVO HINGE</text>
+
+        <polyline points="${ex + ew - 10},${ey + 44} 1085,${ey + 44} 1152,${ey + 44}" fill="none" stroke="#4df4ff" stroke-width="1.2"/>
+        <text x="1152" y="${ey + 38}" fill="#4df4ff" font-family="monospace" font-size="8.5" text-anchor="end">3.0mm WALL</text>
+      `;
+
+      // Mechanical CAD Dimensions
+      svg += drawDimensionH(ex, ex + ew, ey + eh, "280 mm WIDTH", 24);
+      svg += drawDimensionV(ex, ey, ey + eh, "340 mm HEIGHT", -28);
+      svg += `<text x="936" y="608" fill="#84b9cc" font-family="monospace" font-size="9" text-anchor="middle">${esc(mechLabel)}</text>`;
+
+      return {
+        svg,
+        dwgCode: "DWG NO: BG-SCH-904",
+        dwgScale: "SCALE: 1:2 @ A2",
+        dwgArea: plotInfo ? `ENVELOPE: ${plotInfo.label}` : "ENVELOPE: 280×220×340 MM",
+        tag: "BOM // HARDWARE",
+        metrics: [
+          { label: "Supply Rail", val: "5V / 7.4V DC" },
+          { label: "Subsystems", val: "6 Modules" },
+          { label: "Build Time", val: "2–3 Days" }
+        ],
+        boq
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // Render BOQ & Orchestrate Generation
+    // -------------------------------------------------------------------------
+    function renderBOQ(boq, metrics, tag) {
+      document.getElementById("boqCategoryTag").textContent = tag;
+      document.getElementById("metric1Label").textContent = metrics[0].label;
+      document.getElementById("metric1Val").textContent = metrics[0].val;
+      document.getElementById("metric2Label").textContent = metrics[1].label;
+      document.getElementById("metric2Val").textContent = metrics[1].val;
+      document.getElementById("metric3Label").textContent = metrics[2].label;
+      document.getElementById("metric3Val").textContent = metrics[2].val;
+
+      const sym = CURRENCY_CONFIG[currentCurrency].symbol;
+      document.getElementById("rateColHeader").textContent = `Rate (${sym})`;
+      document.getElementById("totalColHeader").textContent = `Total (${sym})`;
+      document.getElementById("totalCostLabel").textContent = `Estimated Total Cost (${currentCurrency})`;
+
+      const tbody = document.getElementById("boqBody");
+      let rowsHtml = "";
+      let grandTotalInr = 0;
+
+      boq.forEach(item => {
+        grandTotalInr += item.total;
+        rowsHtml += `
+          <tr>
+            <td>
+              <strong>${esc(item.name)}</strong>
+              <span class="item-sub">${esc(item.spec)}</span>
+            </td>
+            <td class="num-col">${esc(item.qty)}</td>
+            <td class="num-col">${formatMoney(item.unitRate)}</td>
+            <td class="num-col"><strong>${formatMoney(item.total)}</strong></td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = rowsHtml;
+      document.getElementById("grandTotalVal").textContent = formatMoney(grandTotalInr);
+    }
+
+    function renderPresetChips(cat) {
+      const list = PRESETS[cat] || [];
+      let html = `<span class="preset-label">Quick Presets:</span>`;
+      list.forEach(item => {
+        const badge = item.plot ? ` [${item.plot}]` : "";
+        html += `<button type="button" class="chip" data-prompt="${esc(item.label)}" data-plot="${esc(item.plot)}">${esc(item.label)}${esc(badge)}</button>`;
+      });
+      presetContainer.innerHTML = html;
+
+      presetContainer.querySelectorAll(".chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          promptInput.value = chip.getAttribute("data-prompt");
+          plotSizeInput.value = chip.getAttribute("data-plot") || "";
+          runGenerator();
+        });
+      });
+    }
+
+    function runGenerator() {
+      const rawPrompt = promptInput.value.trim() || DEFAULT_PROMPTS[currentCategory];
+      if (!promptInput.value.trim()) {
+        promptInput.value = rawPrompt;
+      }
+
+      const plotInfo = parsePlotSize(plotSizeInput.value);
+
+      let result;
+      if (currentCategory === "house") {
+        result = generateHouseBlueprint(rawPrompt, plotInfo);
+      } else if (currentCategory === "office") {
+        result = generateOfficeBlueprint(rawPrompt, plotInfo);
+      } else if (currentCategory === "school") {
+        result = generateSchoolBlueprint(rawPrompt, plotInfo);
+      } else {
+        result = generateTechSchematic(rawPrompt, plotInfo);
+      }
+
+      lastGeneratedState = result;
+      svgEl.innerHTML = result.svg;
+      document.getElementById("dwgCode").textContent = result.dwgCode;
+      document.getElementById("dwgScale").textContent = result.dwgScale;
+      document.getElementById("dwgArea").textContent = result.dwgArea;
+      renderBOQ(result.boq, result.metrics, result.tag);
+    }
+
+    // -------------------------------------------------------------------------
+    // High-Resolution PNG Export (3x Scale for Mobile Galleries)
+    // -------------------------------------------------------------------------
+    function downloadHighResPng() {
+      const svgNode = document.getElementById("blueprintSvg");
+      const clone = svgNode.cloneNode(true);
+      const width = 1200;
+      const height = 780;
+      const scaleFactor = 3; // 3600 x 2340 crisp output
+
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("width", width);
+      clone.setAttribute("height", height);
+
+      const serializer = new XMLSerializer();
+      const svgString = serializer.serializeToString(clone);
+      const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = width * scaleFactor;
+        canvas.height = height * scaleFactor;
+        const ctx = canvas.getContext("2d");
+
+        // Solid dark blueprint background
+        ctx.fillStyle = "#061a30";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        canvas.toBlob(function (pngBlob) {
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          const slug = (promptInput.value || "blueprint")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-|-$/g, "")
+            .slice(0, 36);
+          a.href = pngUrl;
+          a.download = `BlueGrid-${slug || "CAD"}-3600x2340.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
+          showToast("High-Res PNG (3600×2340 px) saved to device!");
+        }, "image/png", 1.0);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        showToast("PNG export encountered an issue. Try Save as PDF.");
+      };
+      img.src = url;
+    }
+
+    // -------------------------------------------------------------------------
+    // Event Listeners & Initialization
+    // -------------------------------------------------------------------------
+    tabButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabButtons.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.getAttribute("data-category");
+        promptInput.value = DEFAULT_PROMPTS[currentCategory];
+        plotSizeInput.value = DEFAULT_PLOTS[currentCategory];
+        renderPresetChips(currentCategory);
+        runGenerator();
+      });
+    });
+
+    document.getElementById("generateBtn").addEventListener("click", runGenerator);
+
+    promptInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runGenerator();
+      }
+    });
+
+    plotSizeInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runGenerator();
+      }
+    });
+
+    document.getElementById("downloadPngBtn").addEventListener("click", downloadHighResPng);
+
+    document.getElementById("savePdfBtn").addEventListener("click", () => {
+      window.print();
+    });
+
+    // Boot Initial Blueprint
+    plotSizeInput.value = DEFAULT_PLOTS.house;
+    renderPresetChips(currentCategory);
+    runGenerator();
+  </script>
+</body>
+</html>
